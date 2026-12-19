@@ -1,5 +1,8 @@
 # RelayOps R1 — architecture and decisions
-Proposed, owner approval pending. Scope isolated to gpower-crypto/relayops.
+Owner approved R1 and D01–D06 on 2026-12-19; implementation authorized; independent review/release pending. Scope isolated to gpower-crypto/relayops.
+
+## Owner approval (2026-12-19)
+Owner explicitly approved the proposed architecture, product direction, technology choices, bounded release scope and D01–D06 at design SHA 19e2766f48f375f4fb693a6e11d5942f343c10cb, PR #1. Proceed through W0 and all dependency-ordered implementation and internally executable acceptance without routine checkpoints. Prioritize coherent investigation/attempt/log/recovery UX, conservative single-dispatch behavior and separation of local vs external guarantees, established authentication/security, actual adapter against local HTTP simulator, reproducible large-log/SSE/worker/authz evidence. App registration, live workflow execution and cloud deployment deferred; zero infrastructure expenditure. Independent review and authorized merge remain mandatory. This is an approval of design and execution, not a GitHub review or release certification.
 
 ## Source recovery and provenance
 Read the full relayops-startup(1).md (89 lines) and portfolio_development_plan.md (64 lines, Start here through Work order). Plan establishes RelayOps journey and open decisions: App scope, delivery/run/attempt identity, rerun policy, log retention, reconnect cursor; repo source of truth, contract/migration ownership, reviewed integration. Startup overrides earlier sequential/conditional ordering, deployment/live external verification and approval authority. 

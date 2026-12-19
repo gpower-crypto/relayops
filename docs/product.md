@@ -1,5 +1,5 @@
 # RelayOps R1 — product and visual design
-Status: proposed for one consolidated owner review, 2026-12-19. All example data and visuals are synthetic. Not implemented.
+Status: approved by owner 2026-12-19; implementation and verification pending. All example data and visuals are synthetic. Not implemented.
 
 ## Product intent
 A developer or on-call engineer sees a failed GitHub Actions CI run, diagnoses the failed job with attempt-specific logs, requests a rerun of failed jobs, and follows the observed outcome without guessing whether the remote request succeeded. A team lead can inspect the recovery audit. RelayOps is not a CI executor, incident paging system or general observability platform. One provider, one event family, one privileged action, one investigation flow. Discovery is all runs in an authorized repository within the retention window, default failed/latest first; no organization-wide analytics or cross-repository global search.

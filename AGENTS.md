@@ -1,6 +1,6 @@
 # RelayOps execution rules
 
-Status: DESIGN_REVIEW_REQUIRED. Owner's December 19 startup brief governs. Do not implement application code until the owner explicitly approves this design PR; do not infer approval from a comment acknowledging receipt. Record approval and exact design commit before dispatching W0 in docs/acceptance.md. No other portfolio repositories, real workflow reruns, external setup, public exposure, credentials or spending.
+Status: DESIGN_APPROVED_IMPLEMENTATION_AUTHORIZED. Owner explicitly approved D01–D06 and R1 on 2026-12-19; approved design commit 19e2766f48f375f4fb693a6e11d5942f343c10cb. See docs/architecture.md and PR #1. W0 and subsequent dependency-ordered implementation authorized; independent review and authorized merge remain required. No other portfolio repositories, real workflow reruns, external setup, public exposure, credentials or spending.
 
 After approval: W0 integration owner pins supported Node LTS, PostgreSQL major, pnpm and all dependency versions in lockfile, scaffolds workspace, lands contracts/types/migrations and fixtures and executable baseline checks. Exact base SHA for each work order must be recorded in issue/PR at dispatch. Design candidate paths are proposed, not existing code. Use branch/worktree per work order; never edit files outside the owned boundary without coordination. Architect/integration owner alone changes packages/contracts and packages/db/migrations; other workstreams submit requested changes with tests. No simultaneous independent edits to migration or contract files.
 
