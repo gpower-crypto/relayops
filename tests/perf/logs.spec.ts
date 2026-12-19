@@ -23,7 +23,7 @@ test('500 runs / 100k retained lines — measured scoped API, cold browser and w
   // Five fresh browser contexts, same already-populated database. Not cold DB or network-cache measurements.
   for(let i=0;i<5;i++){
     const ctx=await browser.newContext({baseURL:process.env.APP_ORIGIN??'http://localhost:3000',viewport:{width:1440,height:900},storageState:await page.context().storageState()});
-    try{const p=await ctx.newPage(),start=performance.now();await p.goto(scope+'/runs/81042?attempt=1');await p.waitForFunction(()=>{const el=document.querySelector('[data-log-line="1"] code');return !!el&&!!el.textContent&&!el.textContent.includes('Loading line')&&el.getBoundingClientRect().height>0;},undefined,{timeout:120000,polling:'raf'});measurements.coldView.push(performance.now()-start);}finally{await ctx.close();}
+    try{const p=await ctx.newPage(),start=performance.now();await p.goto(scope+'/runs/81042?attempt=1');await p.locator('[data-log-line="1"] code').filter({hasText:'[ci/fixture 000001]'}).waitFor({state:'visible',timeout:120000});measurements.coldView.push(performance.now()-start);}finally{await ctx.close();}
   }
   // Warm API samples include response consumption, same loopback runtime.
   for(let i=0;i<10;i++)for(const k of ['list','lines','search'] as const){const start=performance.now(),r=await api.get(urls[k]);expect(r.ok()).toBeTruthy();const data=await r.json();measurements[k].push(performance.now()-start);if(k==='lines')expect(LogLinesResponse.parse(data).lines.length).toBe(200);if(k==='search')expect(LogSearchResponse.parse(data).lines).toEqual([73421]);}
