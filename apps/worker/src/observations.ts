@@ -36,7 +36,7 @@ export async function processScope(db:Database,adapter:GitHubAdapter,l:Lease){
       await emitChange(tx,l,'connection.changed',null,l.repoId);
     });
   }catch(e){
-    if(!(e instanceof ProviderError)||e.code!=='provider_forbidden')throw e;
+    if(!(e instanceof ProviderError)||!['provider_forbidden','provider_not_found'].includes(e.code))throw e;
     adapter.invalidate(l);
     await transaction(db,async tx=>{await lockScope(tx,l);await assertLease(tx,l);
       await tx.query('UPDATE repositories SET active=false,scope_epoch=scope_epoch+1 WHERE installation_id=$1 AND repo_id=$2',scopeParams(l));

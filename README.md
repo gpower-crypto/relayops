@@ -9,7 +9,7 @@ Discover and filter runs, investigate a pinned attempt, inspect job steps, timel
 ## Start here
 - [Approved architecture](docs/architecture.md)
 - [Product and design](docs/product.md)
-- [Contracts](docs/contracts.md)
+- [Contracts](docs/contracts/)
 - [Acceptance gates](docs/acceptance.md)
 - [Local setup and verification](docs/verification.md)
 - [Evidence records](docs/evidence/)
@@ -19,3 +19,6 @@ Use Node 22.16.0 and pnpm 10.11.0. Generate/review the missing lockfile in a net
 
 ## Known verification limit
 12 dependency-free Node tests passed on matching source blobs (including 4 actual local HTTP adapter tests and 2 deterministic log-content tests). The complete application has not been built or run here: network dependency resolution, pnpm, PostgreSQL and Docker unavailable. Auth/DB/worker crash/SSE/browser/performance harnesses are authored, not executed. Do not assert any unmeasured acceptance result, deployability, production use, or independent review. No merge until authorized review.
+
+## Integrated candidate status
+See [release evidence and remaining acceptance gates](docs/evidence/release-status.md). Source implementation is staged, not yet an accepted release.

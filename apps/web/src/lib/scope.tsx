@@ -66,7 +66,8 @@ function ActiveScope({scope,repo,workspaces,session,children}:{scope:Scope;repo:
   const denied=isScopeDenied(connection.error);
   const stream=useStream(session.sessionEpoch,scope,fresh&&!denied);
   const allowed=fresh&&!denied&&!stream.revoked;
-  useEffect(()=>{return()=>{void qc.cancelQueries({queryKey:prefix});qc.removeQueries({queryKey:prefix});const p='relayops.pending:'+prefix.join(':')+':';for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith(p))sessionStorage.removeItem(k);}};},[qc,prefix]);
+  useEffect(()=>{return()=>{void qc.cancelQueries({queryKey:prefix});qc.removeQueries({queryKey:prefix});// Preserve unresolved request identity across remount, refresh and scope navigation. Session logout/expiry clears it.
+};},[qc,prefix]);
   useEffect(()=>{if(!allowed){void qc.cancelQueries({queryKey:prefix,predicate:q=>q.queryKey[3]!=='connection'});qc.removeQueries({queryKey:prefix,predicate:q=>q.queryKey[3]!=='connection'});}},[allowed,prefix,qc]);
   if(!allowed)return <PageMessage title="Repository access is unavailable" description="Authorization could not be confirmed or has expired. Private execution data is hidden until access is revalidated." actionLabel="Retry authorization" onAction={()=>{void connection.refetch();void qc.invalidateQueries({queryKey:[session.sessionEpoch,'workspaces']});}} back="/workspaces"/>;
   return <Context.Provider value={{scope,repo,session,prefix,api:scopeApi(scope),path:scopePath(scope),stream:stream.state,connection:connection.data??null,canMutate:stream.state==='live'&&!!connection.data&&!connection.isError,workspaces,invalidate:()=>{void qc.invalidateQueries({queryKey:prefix,predicate:q=>!['logLines','logSearch'].includes(String(q.queryKey[3]))});}}}>{children}</Context.Provider>;
