@@ -11,9 +11,10 @@ import {createApp} from '../../apps/api/src/app.ts';
 import {webhookHandler} from '../../apps/api/src/webhook.ts';
 import {seedLocal} from '../../scripts/seed.ts';
 import {createSimulator} from '../provider/simulator.ts';
-import {fixtureLog,fixtureWebhook} from '../../packages/contracts/src/fixtures.ts';
+import {fixtureLog} from '../../packages/contracts/src/fixtures.ts';
 import {signWebhook,decodeCursor} from '../../packages/contracts/src/primitives.ts';
 import {RunDetailResponse,RunListResponse,JobListResponse,SessionResponse,Recovery,LogManifest,LogLinesResponse,LogSearchResponse} from '../../packages/contracts/src/index.ts';
+const fixtureWebhook=(run:{repository:unknown;status:string})=>Buffer.from(JSON.stringify({action:run.status==='completed'?'completed':'in_progress',installation:{id:101},repository:run.repository,workflow_run:run})+'\n');
 const token=()=>randomBytes(32).toString('base64url');
 async function until<T>(fn:()=>Promise<T|null|false|undefined>,label:string,ms=90000):Promise<T>{
   const deadline=Date.now()+ms;let last:unknown;
