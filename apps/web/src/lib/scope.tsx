@@ -28,7 +28,7 @@ function useStream(sessionEpoch:string,scope:Scope,enabled:boolean){
     if(!enabled)return;
     let disposed=false,stream:EventSource|null=null,retryTimer:ReturnType<typeof setTimeout>|undefined,invalidator:ReturnType<typeof setTimeout>|undefined,live=false;
     const abort=new AbortController(),path=scopeApi(scope);
-    const invalidate=()=>{if(invalidator)return;invalidator=setTimeout(()=>{invalidator=undefined;if(!disposed)void qc.invalidateQueries({queryKey:prefix});},100);};
+    const invalidate=()=>{if(invalidator)return;invalidator=setTimeout(()=>{invalidator=undefined;if(!disposed)void qc.invalidateQueries({queryKey:prefix,predicate:q=>!['logLines','logSearch'].includes(String(q.queryKey[3]))});},100);};
     const probe=()=>{void qc.invalidateQueries({queryKey:[sessionEpoch,'workspaces']});void qc.invalidateQueries({queryKey:[...prefix,'connection']});void qc.invalidateQueries({queryKey:['relayops-session']});};
     const reconnect=()=>{if(disposed)return;stream?.close();stream=null;live=false;setState(navigator.onLine?'reconnecting':'offline');retryTimer=setTimeout(()=>{void connect();},1000);};
     async function connect(){
@@ -69,7 +69,7 @@ function ActiveScope({scope,repo,workspaces,session,children}:{scope:Scope;repo:
   useEffect(()=>{return()=>{void qc.cancelQueries({queryKey:prefix});qc.removeQueries({queryKey:prefix});const p='relayops.pending:'+prefix.join(':')+':';for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith(p))sessionStorage.removeItem(k);}};},[qc,prefix]);
   useEffect(()=>{if(!allowed){void qc.cancelQueries({queryKey:prefix,predicate:q=>q.queryKey[3]!=='connection'});qc.removeQueries({queryKey:prefix,predicate:q=>q.queryKey[3]!=='connection'});}},[allowed,prefix,qc]);
   if(!allowed)return <PageMessage title="Repository access is unavailable" description="Authorization could not be confirmed or has expired. Private execution data is hidden until access is revalidated." actionLabel="Retry authorization" onAction={()=>{void connection.refetch();void qc.invalidateQueries({queryKey:[session.sessionEpoch,'workspaces']});}} back="/workspaces"/>;
-  return <Context.Provider value={{scope,repo,session,prefix,api:scopeApi(scope),path:scopePath(scope),stream:stream.state,connection:connection.data??null,canMutate:stream.state==='live'&&!!connection.data&&!connection.isError,workspaces,invalidate:()=>{void qc.invalidateQueries({queryKey:prefix});}}}>{children}</Context.Provider>;
+  return <Context.Provider value={{scope,repo,session,prefix,api:scopeApi(scope),path:scopePath(scope),stream:stream.state,connection:connection.data??null,canMutate:stream.state==='live'&&!!connection.data&&!connection.isError,workspaces,invalidate:()=>{void qc.invalidateQueries({queryKey:prefix,predicate:q=>!['logLines','logSearch'].includes(String(q.queryKey[3]))});}}}>{children}</Context.Provider>;
 }
 export function ScopeProvider({children}:{children:ReactNode}){
   const params=useParams(),{session}=useSession(),workspaces=useWorkspaces();

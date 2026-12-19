@@ -18,6 +18,7 @@ function AttemptWorkspace({run,attempt,selectedJob,onJob}:{run:RunSummary;attemp
 function DetailContent({data}:{data:Detail}){
   const s=useScope(),[params,setParams]=useSearchParams(),location=useLocation();
   const selected=params.get('attempt'),attemptNo=selected?Number(selected):data.run.latestAttempt,attempt=data.attempts.find(a=>a.attemptNo===attemptNo);
+  useEffect(()=>{if(!params.has('attempt')){const next=new URLSearchParams(params);next.set('attempt',String(data.run.latestAttempt));setParams(next,{replace:true});}},[params,setParams,data.run.latestAttempt]);
   const selectedJob=params.get('job');
   const returnTo=typeof location.state?.returnTo==='string'&&location.state.returnTo.startsWith(s.path+'/runs')?location.state.returnTo:s.path+'/runs';
   function selectAttempt(n:number){const next=new URLSearchParams(params);next.set('attempt',String(n));next.delete('job');next.delete('line');setParams(next);}

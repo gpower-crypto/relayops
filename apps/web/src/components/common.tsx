@@ -4,7 +4,7 @@ import {ApiError} from '../lib/api.ts';
 export function Brand(){return <span className="brand"><span className="brand-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 15 9 6l4 11 6-10" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>RelayOps</span>;}
 export const labelFor=(s:string)=>s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
 export function StatusLabel({status,conclusion}:{status:string;conclusion?:string|null}){
-  const value=conclusion??status;const tone=value==='success'?'success':value==='failure'||value==='timed_out'?'failure':['in_progress','queued','requested','waiting','pending'].includes(value)?'active':['uncertain','blocked_unknown','stale','unknown'].includes(value)?'warning':'neutral';
+  const value=conclusion??status;const tone=['success','resolved_success','fresh'].includes(value)?'success':['failure','timed_out','resolved_failure','rejected_no_send'].includes(value)?'failure':['in_progress','queued','requested','waiting','pending'].includes(value)?'active':['uncertain','blocked_unknown','stale','unknown'].includes(value)?'warning':'neutral';
   return <span className={'status status-'+tone}><span aria-hidden="true">{tone==='success'?'✓':tone==='failure'?'⊗':tone==='warning'?'△':tone==='active'?'◌':'○'}</span> {labelFor(value)}</span>;
 }
 export function ErrorNotice({error,onRetry}:{error:unknown;onRetry?:()=>void}){
