@@ -1,0 +1,10 @@
+import {useState} from 'react';
+import {TimelineResponse} from '../../../../packages/contracts/src/index.ts';
+import {useScopedQuery} from '../lib/scope.tsx';
+import {queryString} from '../lib/api.ts';
+import {Loading,ErrorNotice,Empty,shortTime} from './common.tsx';
+export function Timeline({runId,attempt}:{runId:string;attempt:number}){
+  const [before,setBefore]=useState<string|undefined>(),[onlyAttempt,setOnlyAttempt]=useState(false);
+  const q=useScopedQuery(['timeline',runId,onlyAttempt?attempt:null,before],'/runs/'+runId+'/timeline'+queryString({attempt:onlyAttempt?attempt:undefined,before,limit:30}),TimelineResponse);
+  return <section className="panel timeline-panel"><div className="panel-heading"><h2>Execution timeline</h2><p>Provider observations and RelayOps actions</p></div><label className="check-label"><input type="checkbox" checked={onlyAttempt} onChange={e=>{setOnlyAttempt(e.target.checked);setBefore(undefined);}}/> Selected attempt only</label>{q.isPending?<Loading label="Loading timeline"/>:q.isError&&!q.data?<ErrorNotice error={q.error} onRetry={()=>void q.refetch()}/>:q.data?.items.length?<><ol className="timeline">{q.data.items.map(item=><li key={item.id} className={item.source==='github'?'provider':'local'}><span className="timeline-dot" aria-hidden="true"/><div className="timeline-content"><time dateTime={item.eventAt}>{shortTime(item.eventAt)} UTC</time><strong>{item.label}</strong><span className="timeline-source">{item.source==='github'?'GitHub observation':'RelayOps action'}{item.attemptNo?' · Attempt '+item.attemptNo:''}</span>{item.eventAt!==item.recordedAt&&<span className="muted small">Recorded {shortTime(item.recordedAt)} UTC</span>}</div></li>)}</ol><div className="actions timeline-actions"><button className="button subtle" disabled={!before} onClick={()=>setBefore(undefined)}>Newest</button><button className="button subtle" disabled={!q.data.nextCursor} onClick={()=>setBefore(q.data?.nextCursor??undefined)}>Older</button></div></>:<Empty title="No observations yet">Timeline entries appear as provider data is processed.</Empty>}</section>;
+}
