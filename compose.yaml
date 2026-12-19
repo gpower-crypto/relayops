@@ -18,7 +18,7 @@ services:
       POSTGRES_USER: relayops
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate .env first}
       POSTGRES_DB: relayops
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
