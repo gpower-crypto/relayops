@@ -1,0 +1,10 @@
+import {createSimulator} from './simulator.ts';
+import {fixtureLog,fixtureManifest} from '../../packages/contracts/src/fixtures.ts';
+if(process.env.APP_MODE!=='local-simulated'||process.env.NODE_ENV==='production')throw new Error('Simulator must run in explicit nonproduction local mode');
+const appJwt=process.env.SIMULATOR_APP_JWT,controlSecret=process.env.SIMULATOR_CONTROL_SECRET;
+if(!appJwt||!controlSecret)throw new Error('Generate simulator fixture credentials');
+const runs=Number(process.env.SIMULATOR_RUNS??500),lines=Number(process.env.SIMULATOR_LOG_LINES??100000);
+if(!Number.isInteger(runs)||runs<1||runs>500||!Number.isInteger(lines)||lines<1||lines>100000)throw new Error('Fixture size out of range');
+const sim=createSimulator({appJwt,controlSecret,runsPerRepo:runs,logBytes:fixtureLog(lines)});
+const port=Number(process.env.SIMULATOR_PORT??4100),host=process.env.SIMULATOR_HOST??'127.0.0.1';
+sim.server.listen(port,host,()=>console.log(JSON.stringify({event:'simulator.started',port,runs,fixture:fixtureManifest(lines)})));

@@ -1,0 +1,5 @@
+# Product scope
+
+RelayOps serves a developer or on-call operator investigating failed CI, not an executor, incident paging system or general observability platform. Viewers can inspect their granted repository's runs, attempts, jobs and logs; operators can also request eligible failed-job recovery and read-only recheck. Local provisioning assigns repository roles and allowlisted non-deployment workflows. No self-service signup, broad organization grants, global search, live log tail or arbitrary workflow execution.
+
+The principal journey is sign in → select repository → filter failed runs → pin attempt and inspect a job → search retained log → confirm a failed-job recovery → track acknowledgement separately from observed provider execution. Unknown outcomes stay blocked rather than auto-resend. Disconnected or stale authorization disables mutations. The Recoveries page retains request audit; Connection presents provider and worker freshness. See [actual walkthrough](walkthrough.md), [architecture](architecture.md) and [verification](verification.md).
