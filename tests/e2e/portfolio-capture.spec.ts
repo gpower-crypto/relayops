@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {mkdirSync} from 'node:fs';
+import {signIn,openRun,confirm,simulator,scope} from './helpers.ts';
+test('capture actual seeded product workflows',async({page,request})=>{
+  mkdirSync('/tmp/portfolio-assets',{recursive:true});
+  await page.setViewportSize({width:1440,height:1000});
+  await signIn(page);await page.goto(scope+'/runs');
+  await expect(page.getByRole('heading',{name:'Workflow runs'})).toBeVisible();
+  await expect(page.getByText('CI',{exact:true}).first()).toBeVisible();
+  await page.screenshot({path:'/tmp/portfolio-assets/01-workflow-runs.png'});
+  await openRun(page,'81042');
+  await page.getByRole('button',{name:/Unit tests/}).first().click();
+  await expect(page.getByLabel('Search all retained lines')).toBeVisible();
+  await page.getByLabel('Search all retained lines').fill('ETIMEDOUT');
+  await page.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(page.locator('[data-log-line="73421"]')).toContainText('ETIMEDOUT');
+  await expect(page.getByRole('button',{name:'Rerun failed jobs',exact:true})).toBeEnabled();
+  await page.screenshot({path:'/tmp/portfolio-assets/02-log-investigation.png'});
+  await simulator(request,{repoId:'501',fault:'normal'});
+  await confirm(page,'Transient registry failure in local fixture');
+  await expect(page.getByRole('region',{name:'Recovery status'})).toContainText(/success|resolved/i,{timeout:90000});
+  await page.getByRole('button',{name:/View latest attempt/}).click();
+  await expect(page).toHaveURL(/attempt=2/);
+  await page.screenshot({path:'/tmp/portfolio-assets/03-recovery.png',fullPage:true});
+});

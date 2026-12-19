@@ -1,0 +1,69 @@
+name: Portfolio screenshot capture
+on:
+  push:
+    branches: [portfolio/capture]
+permissions:
+  contents: read
+concurrency:
+  group: relayops-portfolio-capture
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: relayops
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: relayops
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U relayops -d relayops"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check reachable history for tracked secret patterns and file types
+        run: |
+          git log --all --format=%H | sort -u > /tmp/relayops-commits
+          git rev-list --objects --all | grep -E ' (.*\/)?\.env$|\.(pem|key|p12|pfx)$' > /tmp/sensitive-paths || true
+          test ! -s /tmp/sensitive-paths
+          while IFS= read -r sha; do
+            if git grep -IlE '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|AIza[A-Za-z0-9_-]{35}|AKIA[A-Z0-9]{16}' "$sha" -- ':!pnpm-lock.yaml' ':!.github/workflows/**'; then exit 1; fi
+          done < /tmp/relayops-commits
+          echo "RELAYOPS_HISTORY_SCAN_PASS commits=$(wc -l </tmp/relayops-commits)"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@10.11.0
+      - run: pnpm install --frozen-lockfile && pnpm build
+      - run: pnpm exec playwright install chromium
+      - run: |
+          node scripts/init-local.mjs
+          set -a; . ./.env; set +a
+          export DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops
+          pnpm db:migrate
+          pnpm seed:local
+          setsid pnpm simulator >/tmp/relayops-sim.log 2>&1 & sim=$!
+          setsid pnpm dev >/tmp/relayops-api.log 2>&1 & api=$!
+          setsid pnpm worker >/tmp/relayops-worker.log 2>&1 & worker=$!
+          trap 'kill -- -"$sim" -"$api" -"$worker" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/health/ready && break; sleep 1; done
+          pnpm smoke
+          pnpm exec playwright test tests/e2e/portfolio-capture.spec.ts
+          for f in /tmp/portfolio-assets/*.png; do
+            name=$(basename "$f")
+            echo "RELAYOPS_IMAGE_BEGIN $name $(sha256sum "$f" | cut -d' ' -f1)"
+            base64 -w 120 "$f" | sed "s/^/RELAYOPS_IMAGE_CHUNK $name /"
+            echo "RELAYOPS_IMAGE_END $name"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: portfolio-screenshots
+          path: /tmp/portfolio-assets/
+          retention-days: 3
