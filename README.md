@@ -1,14 +1,21 @@
 # RelayOps
-Developer-facing GitHub Actions investigation and recovery workspace.
+Repository-scoped GitHub Actions investigation and controlled recovery workspace.
 
-**R1 design approved — implementation authorized, release verification pending.** No application code, tests, deployment or GitHub App registration exists yet. The approved release will provide repository-scoped run discovery, attempt history, searchable logs and a safe failed-job rerun journey, including uncertain outcomes.
+**Status: owner-approved R1 implementation candidate — not a validated release.** Source code, migrations, local HTTP simulator, React workbench, and verification harnesses are on stacked draft branches. W0–W4 candidates exist; full runtime, independent review and merge remain pending. No real GitHub App, external workflow mutation, deployment or paid infrastructure has been used.
 
-Review in this order:
-1. [Product and visual design](docs/product.md) — journeys, screens, [run list](docs/design/run-list.svg), [investigation](docs/design/investigation.svg), [uncertain recovery](docs/design/recovery.svg).
-2. [Architecture and decisions](docs/architecture.md) — sources, boundaries, invariants, recovery, integration.
-3. [V1 contracts and examples](docs/contracts/v1.md) and [fixture manifest](docs/contracts/fixtures-v1.json).
-4. [Work orders, gates and evidence](docs/acceptance.md).
-5. [Operations and release runbook](docs/runbook.md).
-6. [Agent instructions](AGENTS.md).
+## Product
+Discover and filter runs, investigate a pinned attempt, inspect job steps, timeline and bounded searchable logs, request a failed-job rerun after explicit confirmation, and observe recovery without equating an HTTP acknowledgement with provider execution. Server-side installation/repository grants, raw signed durable inbox, monotonic attempt projection, transactional dispatch marker, read-only uncertainty reconciliation, SSE replay/reset, and virtualized log windows are the intended engineering core.
 
-Owner approval is recorded in docs/architecture.md and on PR #1. Independent review and authorized merge are still required. Local-first, zero expenditure. Live integration and deployment are separately deferred. No other portfolio repository is a dependency.
+## Start here
+- [Approved architecture](docs/architecture.md)
+- [Product and design](docs/product.md)
+- [Contracts](docs/contracts.md)
+- [Acceptance gates](docs/acceptance.md)
+- [Local setup and verification](docs/verification.md)
+- [Evidence records](docs/evidence/)
+
+## Local setup
+Use Node 22.16.0 and pnpm 10.11.0. Generate/review the missing lockfile in a network-enabled checkout first, then frozen install. See the verification runbook for exact commands. Local Docker Compose starts PostgreSQL, a synthetic HTTP GitHub simulator, API and worker. Generated .env secrets and fixture accounts stay local. The browser uses actual authenticated API responses.
+
+## Known verification limit
+12 dependency-free Node tests passed on matching source blobs (including 4 actual local HTTP adapter tests and 2 deterministic log-content tests). The complete application has not been built or run here: network dependency resolution, pnpm, PostgreSQL and Docker unavailable. Auth/DB/worker crash/SSE/browser/performance harnesses are authored, not executed. Do not assert any unmeasured acceptance result, deployability, production use, or independent review. No merge until authorized review.

@@ -1,0 +1,42 @@
+name: RelayOps local verification
+# No hosted jobs are dispatched until the owner confirms free quota and enables this repository variable.
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: vars.RELAYOPS_CI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable && corepack prepare pnpm@10.11.0 --activate
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      - run: node scripts/init-local.mjs
+      - run: docker compose up -d --build
+      - run: |
+          set -a; . ./.env; set +a
+          DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate:test
+          ALLOW_TEST_DB_RESET=1 pnpm test:integration
+          pnpm smoke
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: |
+          set -a; . ./.env; set +a
+          pnpm test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-verification-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 3
+      - if: always()
+        run: docker compose down -v
