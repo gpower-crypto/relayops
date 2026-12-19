@@ -64,6 +64,7 @@ jobs:
         with:
           node-version-file: .node-version
       - run: npm install --global pnpm@10.11.0
+      - run: echo '8e5bb2224b705dd9746e0b57fa645d4dc8975ed8860c8f6d77bec7ae5b103d5c  pnpm-lock.yaml' | sha256sum -c -
       - run: pnpm install --frozen-lockfile && git diff --exit-code -- pnpm-lock.yaml
       - id: lint
         continue-on-error: true
