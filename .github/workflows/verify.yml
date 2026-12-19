@@ -36,7 +36,20 @@ jobs:
       - run: pnpm install --frozen-lockfile && git diff --exit-code -- pnpm-lock.yaml
       - name: Check tracked source for credential patterns
         run: |
-          if git ls-files | grep -E '(^|/)\.env$|\.(pem|key|p12|pfx)
+          if git ls-files | grep -E '(^|/)\.env$|\.(pem|key|p12|pfx)$'; then exit 1; fi
+          if git grep -IlE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}' -- ':!pnpm-lock.yaml' ':!.github/workflows/verify.yml'; then exit 1; fi
+      - name: Collect production dependency audit
+        id: audit
+        continue-on-error: true
+        run: |
+          mkdir -p security-results
+          set +e
+          pnpm audit --prod --audit-level high --json > security-results/pnpm-audit.json
+          result=$?
+          echo "RELAYOPS_AUDIT_EXIT=$result"
+          node -e 'const a=JSON.parse(require("fs").readFileSync("security-results/pnpm-audit.json","utf8")); console.log("RELAYOPS_AUDIT "+JSON.stringify({metadata:a.metadata,advisories:Object.values(a.advisories||{}).map(x=>({module_name:x.module_name,severity:x.severity,title:x.title,patched_versions:x.patched_versions,url:x.url})),error:a.error}))'
+          exit "$result"
+      - id: lint
         continue-on-error: true
         run: pnpm lint
       - id: types
@@ -117,89 +130,6 @@ jobs:
             test-results/
             perf-results/
             security-results/
-            playwright-report/
-            /tmp/relayops-*.log
-          if-no-files-found: ignore
-          retention-days: 3
-; then exit 1; fi
-          if git grep -IlE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}' -- ':!pnpm-lock.yaml' ':!.github/workflows/verify.yml'; then exit 1; fi
-      - name: Collect production dependency audit
-        id: audit
-        continue-on-error: true
-        run: |
-          mkdir -p security-results
-          set +e
-          pnpm audit --prod --audit-level high --json > security-results/pnpm-audit.json
-          result=$?
-          echo "RELAYOPS_AUDIT_EXIT=$result"
-          node -e 'const a=JSON.parse(require("fs").readFileSync("security-results/pnpm-audit.json","utf8")); console.log("RELAYOPS_AUDIT "+JSON.stringify({metadata:a.metadata,advisories:Object.values(a.advisories||{}).map(x=>({module_name:x.module_name,severity:x.severity,title:x.title,patched_versions:x.patched_versions,url:x.url})),error:a.error}))'
-          exit "$result"
-      - id: lint
-        continue-on-error: true
-        run: pnpm lint
-      - id: types
-        continue-on-error: true
-        run: pnpm typecheck
-      - id: unit
-        continue-on-error: true
-        run: pnpm test
-      - id: build
-        run: pnpm build
-      - id: db
-        run: |
-          node scripts/init-local.mjs
-          set -a; . ./.env; set +a
-          export DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops
-          export TEST_DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops_test
-          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
-          echo "TEST_DATABASE_URL=$TEST_DATABASE_URL" >> "$GITHUB_ENV"
-          docker exec '${{ job.services.postgres.id }}' createdb -U relayops relayops_test
-          pnpm db:migrate
-          pnpm db:migrate
-          DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate:test
-          pnpm seed:local
-      - id: integration
-        continue-on-error: true
-        run: |
-          set -a; . ./.env; set +a
-          export DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops
-          export TEST_DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops_test
-          RELAYOPS_TEST_PG_CONTAINER='${{ job.services.postgres.id }}' ALLOW_TEST_DB_RESET=1 pnpm test:integration
-      - run: pnpm exec playwright install --with-deps chromium
-      - id: browser
-        continue-on-error: true
-        run: |
-          set -a; . ./.env; set +a
-          export DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops
-          pnpm simulator >/tmp/relayops-simulator.log 2>&1 &
-          pnpm dev >/tmp/relayops-api.log 2>&1 &
-          pnpm worker >/tmp/relayops-worker.log 2>&1 &
-          trap 'kill $(jobs -pr) 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do curl -fsS http://localhost:3000/health/ready && break; sleep 1; done
-          pnpm smoke
-          set +e
-          RELAYOPS_COMMIT="$(git rev-parse HEAD)" PERF_COMPARE_BASELINE=1 pnpm test:perf
-          perf_status=$?
-          pnpm test:e2e
-          e2e_status=$?
-          test "$perf_status" = 0 && test "$e2e_status" = 0
-      - name: Require all checks
-        if: always()
-        run: |
-          test '${{ steps.lint.outcome }}' = success
-          test '${{ steps.types.outcome }}' = success
-          test '${{ steps.unit.outcome }}' = success
-          test '${{ steps.build.outcome }}' = success
-          test '${{ steps.db.outcome }}' = success
-          test '${{ steps.integration.outcome }}' = success
-          test '${{ steps.browser.outcome }}' = success
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: relayops-verification
-          path: |
-            test-results/
-            perf-results/
             playwright-report/
             /tmp/relayops-*.log
           if-no-files-found: ignore
