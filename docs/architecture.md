@@ -84,8 +84,8 @@ Argon2id passwords, opaque hashed server sessions, HttpOnly cookies, origin and 
 | Decision | Rationale and trade-off |
 | --- | --- |
 | D01: TypeScript, React, Express, PostgreSQL; separate API and worker | Small, understandable system; shared typed contracts and real transactions. A DB queue shares capacity with reads, requiring bounded work and pacing. |
-| D02: Scoped App adapter and local roles | Small authorization surface; real HTTP boundary verified locally. No OAuth or live App registration. |
-| D03: Durable receipt and monotonic projection | At-least-once delivery processing with idempotent projection; bounded discovery cannot guarantee unbounded history. |
+| D02: Selected-repository GitHub App adapter, signed workflow events and authoritative REST | Scope provider tokens to repository and read/write need; durable receipt and monotonic projection. Real HTTP boundary verified locally; bounded discovery cannot guarantee unbounded history. No live App registration. |
+| D03: Local identity and explicit repository grants | Argon2id, hashed sessions, CSRF/origin checks and delegated operator authority; no OAuth or public signup. |
 | D04: Marker-before-send, bounded read-only reconciliation | Conservative single-dispatch local policy; unresolved outcomes may remain blocked indefinitely. |
 | D05: Retained completed-job log windows, SSE hints | Search all retained content without loading all lines into the browser; no live log tail or unlimited storage. |
 | D06: Local-first delivery and observable worker | Reproducible Compose and CI without paid infrastructure. GCP, Vercel and Supabase are future hosting options, not deployed targets. |
