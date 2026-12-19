@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: RelayOps R1
+  version: 1.0.0
+  description: Partial route manifest; authoritative runtime validators in packages/contracts/src/index.ts. Detailed examples and errors in v1.md. Full OpenAPI response schema generation is not included.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: relayops_session
+  parameters:
+    installationId: {name: installationId, in: path, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}}
+    repoId: {name: repoId, in: path, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}}
+    runId: {name: runId, in: path, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}}
+  schemas:
+    RecoveryInput:
+      type: object
+      required: [expectedAttempt, expectedVersion, mode, reason]
+      additionalProperties: false
+      properties:
+        expectedAttempt: {type: integer, minimum: 1}
+        expectedVersion: {type: string, pattern: '^(0|[1-9][0-9]{0,18})$'}
+        mode: {const: failed_jobs}
+        reason: {type: string, minLength: 3, maxLength: 280}
+security:
+  - session: []
+paths:
+  /session:
+    post:
+      security: []
+      responses: {'200': {description: Authenticated session}, '401': {description: Invalid credentials}}
+    get:
+      responses: {'200': {description: Current session}, '401': {description: Session expired}}
+    delete:
+      responses: {'204': {description: Revoked session}}
+  /workspaces:
+    get:
+      responses: {'200': {description: Authorized installations and repositories}}
+  /installations/{installationId}/repositories/{repoId}/runs:
+    parameters:
+      - {$ref: '#/components/parameters/installationId'}
+      - {$ref: '#/components/parameters/repoId'}
+    get:
+      responses: {'200': {description: Scoped run snapshot}, '404': {description: Not found or inaccessible}}
+  /installations/{installationId}/repositories/{repoId}/runs/{runId}/recoveries:
+    parameters:
+      - {$ref: '#/components/parameters/installationId'}
+      - {$ref: '#/components/parameters/repoId'}
+      - {$ref: '#/components/parameters/runId'}
+    post:
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecoveryInput'}
+      responses:
+        '202': {description: Durable intent only, not provider acceptance}
+        '409': {description: Stale, active, or already dispatched}
+        '403': {description: Action forbidden}
+        '404': {description: Not found or inaccessible}
+  /installations/{installationId}/repositories/{repoId}/events:
+    parameters:
+      - {$ref: '#/components/parameters/installationId'}
+      - {$ref: '#/components/parameters/repoId'}
+    get:
+      responses:
+        '200':
+          description: Scoped SSE invalidations
+          content: {text/event-stream: {schema: {type: string}}}

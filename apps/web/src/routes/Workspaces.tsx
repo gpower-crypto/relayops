@@ -1,0 +1,9 @@
+import {Link,useNavigate} from 'react-router-dom';
+import {useState} from 'react';
+import {useWorkspaces} from '../lib/scope.tsx';
+import {useSession} from '../lib/session.tsx';
+import {Brand,Empty,Loading,ErrorNotice,shortTime} from '../components/common.tsx';
+export function Workspaces(){
+  const q=useWorkspaces(),{session,logout}=useSession(),nav=useNavigate(),[error,setError]=useState(false);
+  return <main className="workspace-picker"><header className="picker-header"><Brand/><button className="button" onClick={()=>{void logout().then(()=>nav('/login',{replace:true})).catch(()=>setError(true));}}>Sign out</button></header><div className="picker-inner"><span className="eyebrow">Authorized workspaces</span><h1>Choose a repository</h1><p className="muted">Welcome, {session?.user.login}. Only repositories granted to your account appear here.</p>{error&&<div className="notice notice-error" role="alert">Sign-out could not be confirmed.</div>}{q.isPending?<Loading label="Checking access"/>:q.isError&&!q.data?<ErrorNotice error={q.error} onRetry={()=>void q.refetch()}/>:q.data?.items.length===0?<Empty title="No repositories assigned">Ask the provisioning administrator to grant repository access.</Empty>:q.data?.items.map(w=><section className="panel workspace-group" key={w.installationId}><div className="section-heading"><h2>{w.name}</h2><span className="muted small">Installation {w.installationId}</span></div>{w.repositories.map(r=><div className="repo-row" key={r.repoId}><div><strong>{r.fullName}</strong><p className="muted small">{r.role} · checked {shortTime(r.scopeCheckedAt)}</p></div>{r.scopeState==='fresh'?<Link className="button" to={'/i/'+w.installationId+'/r/'+r.repoId+'/runs'}>Open repository <span aria-hidden="true">→</span></Link>:<span className="status status-warning">Authorization {r.scopeState}</span>}</div>)}</section>)}<button className="button" onClick={()=>void q.refetch()}>Refresh access</button></div></main>;
+}

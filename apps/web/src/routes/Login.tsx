@@ -1,0 +1,11 @@
+import {useState,type FormEvent} from 'react';
+import {Navigate,useNavigate} from 'react-router-dom';
+import {useSession} from '../lib/session.tsx';
+import {Brand} from '../components/common.tsx';
+import {ApiError} from '../lib/api.ts';
+export function Login(){
+  const {session,login}=useSession(),navigate=useNavigate(),[name,setName]=useState(''),[password,setPassword]=useState(''),[pending,setPending]=useState(false),[error,setError]=useState<string|null>(null);
+  if(session)return <Navigate to="/workspaces" replace/>;
+  async function submit(e:FormEvent){e.preventDefault();setPending(true);setError(null);try{await login(name,password);navigate('/workspaces',{replace:true});}catch(e){setError(e instanceof ApiError?e.message:'Unable to sign in. Check your connection.');}finally{setPending(false);}}
+  return <main className="login-page"><div className="login-panel"><Brand/><div className="login-intro"><span className="eyebrow">Engineering operations</span><h1>Investigate. Recover. Verify.</h1><p>A focused workspace for GitHub Actions execution and recovery.</p></div><form onSubmit={e=>void submit(e)} className="login-form"><h2>Sign in to RelayOps</h2><p>Use your administrator-provisioned account.</p>{error&&<div className="notice notice-error" role="alert">{error}</div>}<label htmlFor="login-name">Login</label><input id="login-name" autoComplete="username" required value={name} onChange={e=>setName(e.target.value)} maxLength={120}/><label htmlFor="login-password">Password</label><input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} maxLength={512}/><button className="button primary" type="submit" disabled={pending}>{pending?'Signing in…':'Sign in'}</button></form><p className="muted small">Access is granted per installation and repository.</p></div><div className="login-aside" aria-hidden="true"><div className="signal-grid"><div className="signal-line"/><div className="signal-card"><span>CI / #1842</span><strong>Failure observed</strong><span>Attempt-specific execution history</span></div><div className="signal-card"><span>Recovery intent</span><strong>Read-back before retry</strong><span>Provider state remains authoritative</span></div></div></div></main>;
+}

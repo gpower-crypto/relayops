@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+node_modules
+**/node_modules
+**/dist
+.local
+test-results
+playwright-report
+coverage
+
+perf-results
+security-results
