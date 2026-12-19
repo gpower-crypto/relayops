@@ -229,7 +229,7 @@ test('actual PostgreSQL + Express + worker + HTTP simulator: inbox, isolation, l
   assert.equal((await api(outsider,other+'/runs')).status,404);
   // Real claim/reclaim and fence rejection, with no competing fixture worker.
   await stop();
-  const fenceId=randomUUID();await db.query("INSERT INTO work_items(id,kind,installation_id,repo_id,subject_key,next_at) VALUES($1,'recovery',101,501,$1::text,now()-interval '1 day')",[fenceId]);
+  const fenceId=randomUUID();await db.query("INSERT INTO work_items(id,kind,installation_id,repo_id,subject_key,next_at) VALUES($1::uuid,'recovery',101,501,$1::uuid::text,now()-interval '1 day')",[fenceId]);
   const staleLease=await claim(db);assert.equal(staleLease?.id,fenceId);assert.ok(staleLease);
   await db.query("UPDATE work_items SET lease_until=now()-interval '1 second' WHERE id=$1",[fenceId]);
   const currentLease=await claim(db);assert.equal(currentLease?.id,fenceId);assert.ok(currentLease);assert.notEqual(currentLease.fence,staleLease.fence);

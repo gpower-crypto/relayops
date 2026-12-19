@@ -86,10 +86,10 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           export DATABASE_URL=postgresql://relayops:disposable_ci_only@127.0.0.1:5432/relayops
-          pnpm simulator >/tmp/relayops-simulator.log 2>&1 &
-          pnpm dev >/tmp/relayops-api.log 2>&1 &
-          pnpm worker >/tmp/relayops-worker.log 2>&1 &
-          trap 'kill $(jobs -pr) 2>/dev/null || true' EXIT
+          setsid pnpm simulator >/tmp/relayops-simulator.log 2>&1 & simulator_pid=$!
+          setsid pnpm dev >/tmp/relayops-api.log 2>&1 & api_pid=$!
+          setsid pnpm worker >/tmp/relayops-worker.log 2>&1 & worker_pid=$!
+          trap 'kill -- -"$simulator_pid" -"$api_pid" -"$worker_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://localhost:3000/health/ready && break; sleep 1; done
           pnpm smoke
           set +e
@@ -102,13 +102,13 @@ jobs:
         name: Build and smoke the isolated Compose stack
         run: |
           set -a; . ./.env; set +a
-          export POSTGRES_HOST_PORT=5433
+          export POSTGRES_HOST_PORT=5433 APP_HOST_PORT=3001 SIMULATOR_HOST_PORT=4101 APP_ORIGIN=http://localhost:3001
           project=relayops-verify-${{ github.run_id }}
           trap 'docker compose -p "$project" down -v --remove-orphans' EXIT
           docker compose -p "$project" config --quiet
           docker compose -p "$project" build
           docker compose -p "$project" up -d --no-build
-          for i in $(seq 1 45); do if curl -fsS http://localhost:3000/health/ready; then break; fi; sleep 1; done
+          for i in $(seq 1 45); do if curl -fsS "$APP_ORIGIN/health/ready"; then break; fi; sleep 1; done
           pnpm smoke
       - name: Require all checks
         if: always()

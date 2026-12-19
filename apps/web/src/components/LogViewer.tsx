@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
+import {startTransition,useLayoutEffect,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {useMutation,useQueries} from '@tanstack/react-query';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {useSearchParams} from 'react-router-dom';
@@ -21,7 +21,7 @@ function VirtualLines({endpoint,manifest,term,selected,onSelect}:{endpoint:strin
   const pages=[...new Set(items.map(i=>Math.floor(i.index/PAGE)*PAGE+1))];
   const queries=useQueries({queries:pages.map(start=>({queryKey:[...scope.prefix,'logLines',endpoint,manifest.revision,start,PAGE],queryFn:({signal}:{signal:AbortSignal})=>request(scope.api+endpoint+'/lines'+queryString({revision:manifest.revision,start,count:PAGE}),LogLinesResponse,{signal}),staleTime:Infinity,gcTime:60000,retry:false,refetchOnWindowFocus:false}))});
   const lines=new Map<number,Line>();for(const q of queries)for(const l of q.data?.lines??[])lines.set(l.number,l);
-  useEffect(()=>{if(selected>0)virtual.scrollToIndex(selected-1,{align:'auto'});},[selected,virtual]);
+  useLayoutEffect(()=>{if(selected>0)virtual.scrollToIndex(selected-1,{align:'auto'});},[selected,virtual]);
   return <><div ref={parent} className="log-viewport" role="region" aria-label="Virtualized log lines" tabIndex={0} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();onSelect(Math.max(1,Math.min(manifest.lineCount,selected+(e.key==='ArrowDown'?1:-1))));}}}>
     <div style={{height:virtual.getTotalSize(),position:'relative',minWidth:'100%'}}>{items.map(item=>{const n=item.index+1,l=lines.get(n);return <div key={n} data-log-line={n} className={'log-row '+(n===selected?'selected-line':'')} style={{position:'absolute',top:0,left:0,width:'100%',height:ROW,transform:'translateY('+item.start+'px)'}}><button type="button" tabIndex={-1} className="line-number" aria-label={'Select line '+n} onClick={()=>onSelect(n)}>{n}</button><code><Highlight text={l?.text??'Loading line…'} term={term}/></code></div>;})}</div>
   </div>{queries.some(q=>q.isError)&&<ErrorNotice error={queries.find(q=>q.isError)?.error} onRetry={()=>{for(const q of queries)if(q.isError)void q.refetch();}}/>}</>;
@@ -39,7 +39,7 @@ function ReadyLog({endpoint,manifest}:{endpoint:string;manifest:Manifest}){
   const selectedLine=useScopedQuery(['logLines',endpoint,manifest.revision,selected,1],endpoint+'/lines'+queryString({revision:manifest.revision,start:selected,count:1}),LogLinesResponse,{enabled:expanded,poll:false,gcTime:60000});
   const matches=search.data?.lines??[];
   const applied=useRef<string>('');
-  function choose(n:number){const line=Math.max(1,Math.min(manifest.lineCount,n));setSelected(line);setGo(String(line));const next=new URLSearchParams(params);next.set('line',String(line));setParams(next,{replace:true});}
+  function choose(n:number){const line=Math.max(1,Math.min(manifest.lineCount,n));setSelected(line);setGo(String(line));const next=new URLSearchParams(params);next.set('line',String(line));startTransition(()=>setParams(next,{replace:true}));}
   useEffect(()=>{if(!term||!search.data)return;const key=JSON.stringify([term,cursor,search.data.lines]);if(applied.current===key)return;applied.current=key;const i=cursor.beforeLine?Math.max(0,search.data.lines.length-1):0;setMatch(i);if(search.data.lines[i])choose(search.data.lines[i]);},[search.data,term,cursor]); // do not jump on unrelated updates
   function submit(e:FormEvent){e.preventDefault();setTerm(input.trim());setCursor({});setMatch(0);applied.current='';}
   function step(dir:number){const n=match+dir;if(n>=0&&n<matches.length){setMatch(n);choose(matches[n]);}else if(dir>0&&search.data?.nextAfterLine!=null)setCursor({afterLine:search.data.nextAfterLine});else if(dir<0&&search.data?.prevBeforeLine!=null)setCursor({beforeLine:search.data.prevBeforeLine});}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-export const Id = z.string().regex(/^[1-9][0-9]{0,18}$/).refine(v=>BigInt(v)<=9223372036854775807n,'ID out of range');
-export const Seq = z.string().regex(/^(0|[1-9][0-9]{0,18})$/).refine(v=>BigInt(v)<=9223372036854775807n);
+export const Id = z.string().regex(/^[1-9][0-9]{0,18}$/).refine(v=>/^[1-9][0-9]{0,18}$/.test(v)&&BigInt(v)<=9223372036854775807n,'ID out of range');
+export const Seq = z.string().regex(/^(0|[1-9][0-9]{0,18})$/).refine(v=>/^(0|[1-9][0-9]{0,18})$/.test(v)&&BigInt(v)<=9223372036854775807n);
 export const Scope = z.object({installationId:Id,repoId:Id});
 export type Scope = z.infer<typeof Scope>;
 export const Role = z.enum(['viewer','operator']);
@@ -37,7 +37,7 @@ export type LogManifest = z.infer<typeof LogManifest>;
 export const RunListResponse=Snapshot.extend({items:z.array(RunSummary),nextCursor:z.string().nullable(),coverage:z.string()});
 export const RunDetailResponse=Snapshot.extend({run:RunSummary,attempts:z.array(Attempt),activeRecovery:Recovery.nullable(),latestRecovery:Recovery.nullable(),eligibility:Eligibility});
 export const JobListResponse=Snapshot.extend({items:z.array(Job),coverage:z.string()});
-export const TimelineItem=z.object({id:z.string().uuid(),attemptNo:AttemptNumber.nullable(),kind:z.string(),source:z.enum(['github','relayops']),eventAt:Timestamp,recordedAt:Timestamp,label:z.string(),details:z.record(z.unknown())});
+export const TimelineItem=z.object({id:z.string().uuid(),attemptNo:AttemptNumber.nullable(),kind:z.string(),source:z.enum(['github','relayops']),eventAt:Timestamp,recordedAt:Timestamp,label:z.string(),details:z.record(z.string(),z.unknown())});
 export const TimelineResponse=Snapshot.extend({items:z.array(TimelineItem),nextCursor:z.string().nullable()});
 export const RecoveryListResponse=Snapshot.extend({items:z.array(Recovery),nextCursor:z.string().nullable()});
 export const LogLinesResponse=z.object({revision:z.string(),start:z.number().int(),lines:z.array(z.object({number:z.number().int(),text:z.string()})),totalLines:z.number().int(),truncated:z.boolean()});
@@ -45,4 +45,4 @@ export const LogSearchResponse=z.object({revision:z.string(),matchCount:z.number
 export const WorkspaceResponse=z.object({items:z.array(z.object({installationId:Id,name:z.string(),repositories:z.array(z.object({repoId:Id,fullName:z.string(),role:Role,scopeCheckedAt:Timestamp.nullable(),scopeState:ScopeState}))}))});
 export const SessionResponse=z.object({user:z.object({id:z.string().uuid(),login:z.string()}),sessionEpoch:z.string(),csrfToken:z.string(),expiresAt:Timestamp});
 export const ConnectionResponse=z.object({scopeState:ScopeState,lastScopeCheckAt:Timestamp.nullable(),lastSyncAt:Timestamp.nullable(),coverage:z.string(),workerLagSeconds:z.number().nonnegative().nullable(),streamEpoch:Seq,mode:z.enum(['local-simulated','github'])});
-export const ErrorEnvelope=z.object({error:z.object({code:z.string(),message:z.string(),requestId:z.string(),details:z.record(z.unknown()).optional()})});
+export const ErrorEnvelope=z.object({error:z.object({code:z.string(),message:z.string(),requestId:z.string(),details:z.record(z.string(),z.unknown()).optional()})});
