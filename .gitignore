@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+apps/web/dist/
+dist/
+playwright-report/
+test-results/
+coverage/
+.local/
