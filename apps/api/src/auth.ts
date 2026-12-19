@@ -20,9 +20,14 @@ export function cookieToken(req:Request):string|null{
 }
 export async function loadSession(db:Database,req:Request,touch=true):Promise<AuthSession|null>{
   const token=cookieToken(req);if(!token)return null;
-  const sql=touch?`UPDATE sessions s SET idle_at=LEAST(s.expires_at,now()+interval '30 minutes') FROM users u WHERE s.id_hash=$1 AND u.id=s.user_id AND u.active AND s.expires_at>now() AND s.idle_at>now() RETURNING s.*,u.login`:
-    `SELECT s.*,u.login FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=$1 AND u.active AND s.expires_at>now() AND s.idle_at>now()`;
-  return one<SessionRow>(db,sql,[digest(token)]);
+  const key=digest(token);
+  // Validate against PostgreSQL on every request. Coalesce idle-expiry writes within
+  // 15 seconds (conservatively expires up to 15 seconds early), never cache grants.
+  const current=await one<SessionRow>(db,`SELECT s.*,u.login FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=$1 AND u.active AND s.expires_at>now() AND s.idle_at>now()`,[key]);
+  if(!current||!touch)return current;
+  const target=Math.min(current.expires_at.getTime(),Date.now()+30*60000);
+  if(target-current.idle_at.getTime()<=15000)return current;
+  return one<SessionRow>(db,`UPDATE sessions s SET idle_at=LEAST(s.expires_at,now()+interval '30 minutes') FROM users u WHERE s.id_hash=$1 AND u.id=s.user_id AND u.active AND s.expires_at>now() AND s.idle_at>now() RETURNING s.*,u.login`,[key]);
 }
 export function session(res:Response):AuthSession {const s:unknown=res.locals.auth;if(!s)throw unauthenticated();return s as AuthSession;}
 export const requireSession=(db:Database):RequestHandler=>async(req,res,next)=>{

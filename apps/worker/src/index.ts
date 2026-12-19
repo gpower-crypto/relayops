@@ -52,6 +52,9 @@ while(!stopping){
         await dead(db,lease,code);
       }else await retry(db,lease,code,delay);
     }finally{clearInterval(timer);}
+    // Yield CPU and database capacity between bulk hydration jobs; recovery,
+    // scope checks, inbox and selected-log work retain their higher priority.
+    if(lease.kind==='hydrate')await sleep(15);
   }catch(e){logEvent('worker.loop_error',{errorClass:e instanceof Error?e.name:'Unknown'});await sleep(1000);}
 }
 await db.end();logEvent('worker.stopped',{workerId});
