@@ -1,4 +1,4 @@
-import {Id,AttemptNumber} from '../../../packages/contracts/src/index.ts';
+import {Id,AttemptNumber,type Job} from '../../../packages/contracts/src/index.ts';
 import type {Lease} from '../../../packages/domain/src/types.ts';
 import {one,many,transaction,type Database,type Tx} from '../../../packages/db/src/db.ts';
 import {getRepo,lockScope,scopeFresh,scopeParams} from '../../../packages/db/src/scoped-queries.ts';
@@ -83,7 +83,7 @@ export async function processHydrate(db:Database,adapter:GitHubAdapter,l:Lease){
   let observation;
   try{observation=normalizeRun(await adapter.getAttempt(l,r.full_name,runId,n),l,'readback');}
   catch(e){if(e instanceof ProviderError&&e.code==='provider_not_found'){logEvent('attempt.unavailable',{repoId:l.repoId,runId,attempt:n});return;}throw e;}
-  const jobs=[];let partial=false;
+  const jobs:Job[]=[];let partial=false;
   for(let page=1;page<=2;page++){const result=await adapter.listAttemptJobs(l,r.full_name,runId,n,page);jobs.push(...result.jobs.map(j=>normalizeJob(j,runId,n)));partial=(result.totalCount??jobs.length)>jobs.length;if(result.jobs.length<100)break;}
   await transaction(db,async tx=>{
     const current=await lockScope(tx,l);await assertLease(tx,l);if(!scopeFresh(current))return;

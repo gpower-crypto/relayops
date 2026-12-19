@@ -30,7 +30,7 @@ test('500 runs / 100k retained lines — measured scoped API, cold browser and w
   await page.getByLabel('Search all retained lines').fill('registry timeout');await page.getByRole('button',{name:'Search',exact:true}).click();await expect(page.getByText(/matches.*line/)).toBeVisible();
   for(let i=0;i<10;i++){const prior=await page.getByRole('region',{name:'Virtualized log lines'}).locator('.selected-line').getAttribute('data-log-line');const start=performance.now();await page.getByRole('button',{name:'Next match'}).click();await expect(page.getByRole('region',{name:'Virtualized log lines'}).locator('.selected-line')).not.toHaveAttribute('data-log-line',prior??'');measurements.nextMatch.push(performance.now()-start);measurements.mounted.push(await page.locator('[data-log-line]').count());}
   const sample=await page.getByRole('region',{name:'Virtualized log lines'}).evaluate(async(el)=>{
-    const frames:number[]=[],counts:number[]=[];el.scrollTop=0;let prev=performance.now(),start=prev;
+    const frames:number[]=[],counts:number[]=[];el.scrollTop=0;let prev=performance.now();const start=prev;
     await new Promise<void>(resolve=>{const next=(now:number)=>{frames.push(now-prev);prev=now;counts.push(el.querySelectorAll('[data-log-line]').length);el.scrollTop+=350;if(now-start<5000)requestAnimationFrame(next);else resolve();};requestAnimationFrame(next);});
     return {frames:frames.slice(1),counts};
   });
