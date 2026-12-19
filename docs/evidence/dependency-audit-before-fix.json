@@ -1,0 +1,145 @@
+{
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 7,
+      "high": 11,
+      "critical": 0
+    },
+    "dependencies": 125,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 125
+  },
+  "advisories": [
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router vulnerable to XSS via Open Redirects",
+      "patched_versions": ">=7.12.0",
+      "url": "https://github.com/advisories/GHSA-2w69-qvjg-hvjx"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router has unexpected external redirect via untrusted paths",
+      "patched_versions": ">=7.9.6",
+      "url": "https://github.com/advisories/GHSA-9jcx-v3wj-wh4m"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router's vendored turbo-stream v2 allows arbitrary constructor invocation via TYPE_ERROR deserialization leading to Unauth RCE",
+      "patched_versions": ">=7.14.2",
+      "url": "https://github.com/advisories/GHSA-49rj-9fvp-4h2h"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router vulnerable to DoS via unbounded path expansion in __manifest endpoint",
+      "patched_versions": ">=7.15.0",
+      "url": "https://github.com/advisories/GHSA-8x6r-g9mw-2r78"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router vulnerable to Denial of Service via reflected user input in single-fetch",
+      "patched_versions": ">=7.14.0",
+      "url": "https://github.com/advisories/GHSA-rxv8-25v2-qmq8"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router has CSRF issue in Action/Server Action Request Processing",
+      "patched_versions": ">=7.12.0",
+      "url": "https://github.com/advisories/GHSA-h5cw-625j-3rxh"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
+      "patched_versions": ">=7.18.0",
+      "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration",
+      "patched_versions": ">=7.18.0",
+      "url": "https://github.com/advisories/GHSA-337j-9hxr-rhxg"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router: Unauthenticated Denial of Service via Inefficient Route Matching",
+      "patched_versions": ">=7.18.0",
+      "url": "https://github.com/advisories/GHSA-chx6-hx7r-mcp5"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router's same-origin redirect with path starting // causes open redirect via protocol-relative URL reinterpretation",
+      "patched_versions": ">=7.14.1",
+      "url": "https://github.com/advisories/GHSA-2j2x-hqr9-3h42"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router has stored XSS via unescaped Location header in prerendered redirect HTML",
+      "patched_versions": ">=7.13.2",
+      "url": "https://github.com/advisories/GHSA-f22v-gfqf-p8f3"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router SSR XSS in ScrollRestoration",
+      "patched_versions": ">=7.12.0",
+      "url": "https://github.com/advisories/GHSA-8v8x-cx79-35w7"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router has XSS Vulnerability",
+      "patched_versions": ">=7.9.0",
+      "url": "https://github.com/advisories/GHSA-3cgp-3xvw-98x8"
+    },
+    {
+      "module_name": "zod",
+      "severity": "high",
+      "title": "Zod can exhaust memory while validating oversized constrained collections",
+      "patched_versions": ">=4.6.6",
+      "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router: Unauthenticated denial of service via unbounded route-manifest path expansion during SSR document rendering",
+      "patched_versions": ">=7.18.5",
+      "url": "https://github.com/advisories/GHSA-2rq8-3rm6-2w8f"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router: Prototype Pollution via Vendored turbo-stream Deserializer",
+      "patched_versions": ">=7.18.5",
+      "url": "https://github.com/advisories/GHSA-qhgm-jj2j-75wj"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "moderate",
+      "title": "React Router: Open redirect via tab character in redirect() paths — bypass of the CVE-2026-53669 / CVE-2026-40181 normalization",
+      "patched_versions": ">=7.18.3",
+      "url": "https://github.com/advisories/GHSA-7m2v-44vx-v55w"
+    },
+    {
+      "module_name": "react-router",
+      "severity": "high",
+      "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
+      "patched_versions": ">=7.18.3",
+      "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87"
+    }
+  ],
+  "runId": 50510353362,
+  "commit": "35d0c1149a2676811fb8200ad0b13f33a3366c1f"
+}

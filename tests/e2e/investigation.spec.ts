@@ -16,6 +16,9 @@ test('operator investigation, large log, accessible paging, reconnect and normal
   await page.getByLabel('Accessible paged view').uncheck();
   await context.setOffline(true);await expect(page.getByRole('button',{name:'Rerun failed jobs',exact:true})).toBeDisabled();await context.setOffline(false);
   await expect(page.getByRole('button',{name:'Rerun failed jobs',exact:true})).toBeEnabled();
+  const trigger=page.getByRole('button',{name:'Rerun failed jobs',exact:true});
+  await trigger.focus();await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByLabel('Reason for recovery')).toBeFocused();await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();await expect(trigger).toBeFocused();
   await simulator(request,{repoId:'501',fault:'normal'});await confirm(page,'Transient registry failure in local fixture');
   await expect(page.getByRole('region',{name:'Recovery status'})).toContainText(/success|resolved/i,{timeout:90000});
   const ledger=await simulator(request);expect(ledger.ledger.filter((x:{runId:string})=>x.runId==='81042')).toHaveLength(1);
@@ -34,4 +37,6 @@ test('viewer read-only and direct repository denial',async({page,context})=>{
   await signIn(page,'viewer');await openRun(page,'81042');await expect(page.getByRole('button',{name:'Rerun failed jobs',exact:true})).toBeDisabled();
   const r=await context.request.get('/api/v1/installations/102/repositories/502/runs');expect(r.status()).toBe(404);
   const authorized=await context.request.get(apiScope+'/runs?status=all');expect(authorized.ok()).toBeTruthy();
+  await page.setViewportSize({width:320,height:800});await expect(page.getByRole('button',{name:'Rerun failed jobs',exact:true})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

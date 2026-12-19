@@ -7,7 +7,7 @@ x-app: &app
     APP_MODE: local-simulated
     DATABASE_URL: postgresql://relayops:${POSTGRES_PASSWORD:?generate .env first}@db:5432/relayops
     SIMULATOR_URL: http://simulator:4100
-    APP_ORIGIN: http://localhost:3000
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
   depends_on:
     db:
       condition: service_healthy
@@ -18,7 +18,7 @@ services:
       POSTGRES_USER: relayops
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate .env first}
       POSTGRES_DB: relayops
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
@@ -43,7 +43,7 @@ services:
       NODE_ENV: development
       APP_MODE: local-simulated
       SIMULATOR_HOST: 0.0.0.0
-    ports: ["127.0.0.1:4100:4100"]
+    ports: ["127.0.0.1:${SIMULATOR_HOST_PORT:-4100}:4100"]
     healthcheck:
       test: ["CMD","node","-e","fetch('http://127.0.0.1:4100/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 3s
@@ -56,7 +56,7 @@ services:
         condition: service_completed_successfully
       simulator:
         condition: service_healthy
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:${APP_HOST_PORT:-3000}:3000"]
     command: ["pnpm","dev"]
   worker:
     <<: *app
