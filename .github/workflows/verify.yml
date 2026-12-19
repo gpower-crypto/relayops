@@ -99,6 +99,7 @@ jobs:
           name: relayops-verification
           path: |
             test-results/
+            perf-results/
             playwright-report/
             /tmp/relayops-*.log
           if-no-files-found: ignore

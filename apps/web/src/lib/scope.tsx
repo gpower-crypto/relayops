@@ -26,35 +26,68 @@ function useStream(sessionEpoch:string,scope:Scope,enabled:boolean){
   useEffect(()=>{
     setState('connecting');setRevoked(false);
     if(!enabled)return;
-    let disposed=false,stream:EventSource|null=null,retryTimer:ReturnType<typeof setTimeout>|undefined,invalidator:ReturnType<typeof setTimeout>|undefined,live=false;
+    let disposed=false,stream:EventSource|null=null,retryTimer:ReturnType<typeof setTimeout>|undefined,invalidator:ReturnType<typeof setTimeout>|undefined,live=false,generation=0,lastCursor:string|undefined;
     const abort=new AbortController(),path=scopeApi(scope);
-    const invalidate=()=>{if(invalidator)return;invalidator=setTimeout(()=>{invalidator=undefined;if(!disposed)void qc.invalidateQueries({queryKey:prefix,predicate:q=>!['logLines','logSearch'].includes(String(q.queryKey[3]))});},100);};
-    const probe=()=>{void qc.invalidateQueries({queryKey:[sessionEpoch,'workspaces']});void qc.invalidateQueries({queryKey:[...prefix,'connection']});void qc.invalidateQueries({queryKey:['relayops-session']});};
-    const reconnect=()=>{if(disposed)return;stream?.close();stream=null;live=false;setState(navigator.onLine?'reconnecting':'offline');retryTimer=setTimeout(()=>{void connect();},1000);};
-    async function connect(){
-      try{
-        const snapshot=await request(path+'/runs?status=all&limit=1',RunListResponse,{signal:abort.signal});
-        if(disposed)return;
-        const source=new EventSource(path+'/events?cursor='+encodeURIComponent(snapshot.cursor));stream=source;
-        source.addEventListener('ready',()=>{if(disposed||stream!==source)return;live=true;setState('live');invalidate();probe();});
-        source.addEventListener('change',event=>{
-          if(disposed||stream!==source)return;
-          try{const parsed=FeedEvent.safeParse(JSON.parse((event as MessageEvent<string>).data));if(!parsed.success){reconnect();return;}
-            if(parsed.data.kind==='scope.revoked'){setRevoked(true);source.close();live=false;probe();return;}
-            invalidate();
-          }catch{reconnect();}
+    const pending: Array<{kind:string;runId:string|null;resourceId:string}>=[];
+    let full=false;
+    const flush=()=>{
+      invalidator=undefined;if(disposed)return;
+      const events=pending.splice(0),all=full;full=false;
+      void qc.invalidateQueries({queryKey:prefix,predicate:q=>{
+        const type=String(q.queryKey[3]),runId=String(q.queryKey[4]);
+        if(['logLines','logSearch'].includes(type))return false;
+        if(all)return true;
+        return events.some(e=>{
+          if(e.kind==='connection.changed')return ['connection','runs','run','workflow-options'].includes(type);
+          if(e.kind==='jobs.changed')return type==='jobs'&&runId===e.runId;
+          if(e.kind==='log.changed')return type==='logManifest'&&runId===e.runId&&String(q.queryKey[6])===e.resourceId;
+          if(e.kind==='recovery.changed')return type==='recoveries'||['run','timeline'].includes(type)&&runId===e.runId;
+          return ['runs','workflow-options'].includes(type)||['run','timeline','jobs'].includes(type)&&runId===e.runId;
         });
-        source.addEventListener('reset',()=>{if(stream===source){invalidate();reconnect();}});
-        source.onerror=()=>{if(disposed||stream!==source)return;live=false;setState(navigator.onLine?'reconnecting':'offline');probe();invalidate();if(source.readyState===EventSource.CLOSED)reconnect();};
-      }catch(e){if(disposed||abort.signal.aborted)return;if(isScopeDenied(e)){setRevoked(true);probe();return;}reconnect();}
+      }},{cancelRefetch:false});
+    };
+    const invalidate=(event?:{kind:string;runId:string|null;resourceId:string})=>{
+      if(event){if(pending.length<1000)pending.push(event);else full=true;}else full=true;
+      if(!invalidator)invalidator=setTimeout(flush,100);
+    };
+    const probe=()=>{void qc.invalidateQueries({queryKey:[sessionEpoch,'workspaces']},{cancelRefetch:false});void qc.invalidateQueries({queryKey:[...prefix,'connection']},{cancelRefetch:false});void qc.invalidateQueries({queryKey:['relayops-session']},{cancelRefetch:false});};
+    const close=()=>{generation++;stream?.close();stream=null;clearTimeout(retryTimer);retryTimer=undefined;live=false;};
+    const reconnect=(immediate=false)=>{
+      if(disposed)return;close();
+      if(!navigator.onLine){setState('offline');return;}
+      setState('reconnecting');retryTimer=setTimeout(()=>{void connect();},immediate?0:1000);
+    };
+    async function connect(){
+      if(disposed||!navigator.onLine)return;
+      const ticket=++generation;
+      try{
+        if(!lastCursor){
+          const snapshot=await request(path+'/runs?status=all&limit=1',RunListResponse,{signal:abort.signal});
+          if(disposed||ticket!==generation)return;lastCursor=snapshot.cursor;
+        }
+        if(disposed||ticket!==generation)return;
+        const source=new EventSource(path+'/events?cursor='+encodeURIComponent(lastCursor));stream=source;
+        const current=()=>!disposed&&stream===source&&ticket===generation;
+        source.addEventListener('ready',()=>{if(!current())return;live=true;setState('live');invalidate();probe();});
+        source.addEventListener('change',event=>{
+          if(!current())return;
+          try{const message=event as MessageEvent<string>,parsed=FeedEvent.safeParse(JSON.parse(message.data));if(!parsed.success){lastCursor=undefined;reconnect();return;}
+            if(message.lastEventId)lastCursor=message.lastEventId;
+            if(parsed.data.kind==='scope.revoked'){setRevoked(true);close();probe();return;}
+            invalidate(parsed.data);
+          }catch{lastCursor=undefined;reconnect();}
+        });
+        source.addEventListener('reset',()=>{if(current()){lastCursor=undefined;invalidate();reconnect(true);}});
+        source.onerror=()=>{if(!current())return;probe();invalidate();reconnect();};
+      }catch(e){if(disposed||ticket!==generation||abort.signal.aborted)return;if(isScopeDenied(e)){setRevoked(true);probe();return;}reconnect();}
     }
     void connect();
-    const fallback=setInterval(()=>{if(!live){invalidate();probe();}},15000);
-    const online=()=>{if(!disposed){setState('reconnecting');probe();invalidate();}};
-    const offline=()=>{live=false;setState('offline');};
+    const fallback=setInterval(()=>{if(!live&&navigator.onLine){invalidate();probe();}},15000);
+    const online=()=>{if(!disposed){probe();invalidate();reconnect(true);}};
+    const offline=()=>{if(!disposed){close();setState('offline');}};
     window.addEventListener('online',online);window.addEventListener('offline',offline);
-    return()=>{disposed=true;abort.abort();stream?.close();clearTimeout(retryTimer);clearTimeout(invalidator);clearInterval(fallback);window.removeEventListener('online',online);window.removeEventListener('offline',offline);};
-  },[sessionEpoch,scope.installationId,scope.repoId,enabled,qc,prefix]); // stable scoped identity, not query data
+    return()=>{disposed=true;abort.abort();close();clearTimeout(invalidator);clearInterval(fallback);window.removeEventListener('online',online);window.removeEventListener('offline',offline);};
+  },[sessionEpoch,scope.installationId,scope.repoId,enabled,qc,prefix]);
   return {state,revoked,prefix};
 }
 function ActiveScope({scope,repo,workspaces,session,children}:{scope:Scope;repo:Repo;workspaces:Workspaces;session:Session;children:ReactNode}){
