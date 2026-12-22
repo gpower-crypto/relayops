@@ -1,10 +1,12 @@
 # RelayOps
 
+[Browse the application source](https://github.com/gpower-crypto/relayops/tree/portfolio/handoff) · [Run locally](#run-locally)
+
 **Investigate failed GitHub Actions runs. Request recovery safely. Verify the outcome.**
 
 RelayOps is a repository-scoped engineering operations workspace for developers and on-call engineers. It brings run history, attempt-specific jobs, searchable logs, execution timelines and controlled failed-job reruns into one interface. Acknowledging a request is deliberately different from observing a successful execution.
 
-[Product walkthrough](docs/walkthrough.md) · [Run locally](#run-locally) · [Architecture](docs/architecture.md) · [Verification evidence](docs/evidence/release-status.md) · [Interview guide](docs/interview.md)
+[Product walkthrough](docs/walkthrough.md) · [Run locally](#run-locally) · [Architecture](docs/architecture.md) · [Verification evidence](docs/evidence/release-status.md)
 
 ![RelayOps failed-attempt investigation, showing the job, searchable 100,000-line log and timeline](docs/screenshots/02-log-investigation.png)
 
@@ -26,6 +28,8 @@ RelayOps is a repository-scoped engineering operations workspace for developers 
 Prerequisites: Node **22.16.0**, Docker with Compose v2, and network access for the pinned packages and local container images. No GitHub account configuration, cloud account or API key is needed. Use a shell from the repository root (Windows users may use WSL or Git Bash for the shell examples).
 
 ```bash
+git clone --branch portfolio/handoff https://github.com/gpower-crypto/relayops.git
+cd relayops
 node scripts/init-local.mjs
 docker compose up -d --build
 ```
@@ -102,4 +106,6 @@ See [verification instructions](docs/verification.md) for the isolated integrati
 | `packages/github` | HTTP transport, App auth, normalization, log sanitization |
 | `tests` | HTTP simulator, failure injection, real integration and browser tests |
 
-**Scope and limitations:** This is a locally runnable, CI-verified portfolio project. The real GitHub App transport is implemented but actual App registration, live provider mutation and hosted deployment are deferred. Access is locally provisioned and delegated, not GitHub OAuth. Independent review and authorized merge remain separate from automated verification. No production uptime, live-provider integration or cloud deployment claim.
+## Integration scope
+
+The local stack uses a stateful HTTP GitHub simulator and synthetic repositories. The GitHub App transport is implemented; connecting a real installation requires App registration and credentials. Local accounts use delegated repository access rather than GitHub OAuth. The measurements above describe the local test environment, not a hosted service.
